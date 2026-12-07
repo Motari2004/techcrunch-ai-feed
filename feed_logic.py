@@ -15,7 +15,23 @@ RSS_PROXY = "https://api.rss2json.com/v1/api.json?rss_url={}"
 CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cache", "aifeed")
 IMG_CACHE_DIR = os.path.join(CACHE_DIR, "images")
 OG_CACHE_FILE = os.path.join(CACHE_DIR, "og_cache.json")
-os.makedirs(IMG_CACHE_DIR, exist_ok=True)
+
+# Vercel's filesystem is read-only. Fall back to /tmp, and if even that fails,
+# disable caching entirely so the app still runs.
+try:
+    os.makedirs(IMG_CACHE_DIR, exist_ok=True)
+    CACHE_ENABLED = True
+except OSError:
+    try:
+        CACHE_DIR = "/tmp/aifeed"
+        IMG_CACHE_DIR = os.path.join(CACHE_DIR, "images")
+        OG_CACHE_FILE = os.path.join(CACHE_DIR, "og_cache.json")
+        os.makedirs(IMG_CACHE_DIR, exist_ok=True)
+        CACHE_ENABLED = True
+    except OSError:
+        CACHE_ENABLED = False
+        IMG_CACHE_DIR = ""
+        OG_CACHE_FILE = ""
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; AIFeedReader/1.0)"}
 
@@ -48,6 +64,8 @@ BODY_IMG_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
 
 
 def _load_og_cache():
+    if not OG_CACHE_FILE:
+        return {}
     if os.path.exists(OG_CACHE_FILE):
         try:
             with open(OG_CACHE_FILE) as f:
@@ -61,6 +79,8 @@ OG_CACHE = _load_og_cache()
 
 
 def _save_og_cache():
+    if not OG_CACHE_FILE:
+        return
     try:
         with open(OG_CACHE_FILE, "w") as f:
             json.dump(OG_CACHE, f, indent=2)
@@ -200,6 +220,8 @@ def fetch_feed():
 
 
 def _image_cache_path(url):
+    if not IMG_CACHE_DIR:
+        return ""
     h = hashlib.sha256(url.encode()).hexdigest()
     return os.path.join(IMG_CACHE_DIR, h + ".img")
 
@@ -208,7 +230,7 @@ def get_image_bytes(url):
     if not url:
         return None, None
     path = _image_cache_path(url)
-    if os.path.exists(path):
+    if path and os.path.exists(path):
         try:
             with open(path, "rb") as f:
                 return f.read(), _guess_mime(url)
@@ -219,8 +241,12 @@ def get_image_bytes(url):
         resp.raise_for_status()
         data = resp.content
         ctype = resp.headers.get("Content-Type", _guess_mime(url))
-        with open(path, "wb") as f:
-            f.write(data)
+        if path:
+            try:
+                with open(path, "wb") as f:
+                    f.write(data)
+            except Exception:
+                pass
         return data, ctype
     except Exception:
         return None, None
