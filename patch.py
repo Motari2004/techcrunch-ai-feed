@@ -1,40 +1,39 @@
 """
-patch.py — Adds the /api/cron route to app.py for Vercel deployment.
+patch.py — Fixes Vercel serverless crashes by initializing DB on import.
 """
 
 import os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+path = os.path.join(ROOT, "app.py")
 
-ANCHOR = '''@app.route("/api/trigger-auto", methods=["POST"])'''
+with open(path, encoding="utf-8") as f:
+    src = f.read()
 
-CRON_ROUTE = '''@app.route("/api/cron")
-def run_cron():
-    """Endpoint for external cron jobs (e.g., cron-job.org) to trigger auto-post."""
-    try:
-        ok, message = auto_post.check_and_post()
-        return jsonify({"ok": ok, "message": message})
-    except Exception as e:
-        return jsonify({"ok": False, "error": str(e)}), 500
+# 1. Force init_db() to run right after app is created
+OLD_APP = 'app = Flask(__name__)'
+NEW_APP = '''app = Flask(__name__)
 
-'''
+# Initialize DB immediately for Vercel
+import auto_post
+auto_post.init_db()'''
 
-def main():
-    path = os.path.join(ROOT, "app.py")
-    with open(path, encoding="utf-8") as f:
-        src = f.read()
+if "auto_post.init_db()" not in src:
+    src = src.replace(OLD_APP, NEW_APP, 1)
 
-    if "def run_cron():" in src:
-        print("Cron route already exists!")
-        return
+# 2. Remove the __main__ call to avoid duplicates
+OLD_MAIN = '''if __name__ == "__main__":
+    import auto_post
+    auto_post.init_db() # <--- Ensure table exists when app starts
+    threading.Thread(target=_refresh_worker, daemon=True).start()
+    app.run(debug=True, port=10000)'''
+NEW_MAIN = '''if __name__ == "__main__":
+    threading.Thread(target=_refresh_worker, daemon=True).start()
+    app.run(debug=True, port=10000)'''
 
-    if ANCHOR in src:
-        src = src.replace(ANCHOR, CRON_ROUTE + ANCHOR, 1)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(src)
-        print("✅ Added /api/cron route successfully.")
-    else:
-        print("❌ Could not find the anchor text to insert the cron route.")
+src = src.replace(OLD_MAIN, NEW_MAIN, 1)
 
-if __name__ == "__main__":
-    main()
+with open(path, "w", encoding="utf-8") as f:
+    f.write(src)
+
+print("✅ Patched app.py to initialize DB on import.")

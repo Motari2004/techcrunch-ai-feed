@@ -134,7 +134,5 @@ def trigger_auto():
 
 
 if __name__ == "__main__":
-    import auto_post
-    auto_post.init_db() # <--- Ensure table exists when app starts
     threading.Thread(target=_refresh_worker, daemon=True).start()
     app.run(debug=True, port=10000)
