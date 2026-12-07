@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+  <!-- Auto-Poster Control Panel -->
+  <div class="control-panel" style="grid-column: 1 / -1; background: var(--surface); padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <h2 style="margin: 0; font-size: 16px;">🤖 Auto-Poster Status</h2>
+      <p id="botStatusText" style="margin: 4px 0 0; color: var(--text-muted); font-size: 13px;">Loading status...</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button id="triggerAutoBtn" class="btn btn-primary">Run Auto-Check Now</button>
+    </div>
+  </div>
+
+  <section class="list-pane" aria-label="Articles">
+    <div class="pane-header">
+      <h2>Latest AI stories</h2>
+      <span id="count" class="pill">0</span>
+    </div>
+    <ul id="articleList" class="article-list">
+      <!-- skeletons inserted by JS -->
+    </ul>
+  </section>
+
+  <section class="preview-pane" aria-label="Preview">
+    <div id="previewImage" class="preview-image is-placeholder">
+      <span>Select an article</span>
+    </div>
+    <div class="preview-body">
+      <p id="previewMeta" class="preview-meta"></p>
+      <h2 id="previewTitle" class="preview-title"></h2>
+      <p id="previewSummary" class="preview-summary"></p>
+      <div class="actions">
+        <a id="openLink" class="btn" target="_blank" rel="noopener">Open article</a>
+        <button id="copyLink" class="btn">Copy link</button>
+        <button id="copyImage" class="btn">Copy image URL</button>
+        <button id="postBuffer" class="btn btn-primary">Post to Buffer</button>
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AI Feed — TechCrunch{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">AI</span>
+      <span class="brand-name">Feed</span>
+      <span class="brand-source">TechCrunch</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="status" class="status" aria-live="polite">Ready</span>
+      <button id="refreshBtn" class="btn btn-primary">
+        <span class="btn-label">Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
